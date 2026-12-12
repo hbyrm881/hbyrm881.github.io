@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client-Side CSV &amp; JSON Data Explorer (Demo)</title>
+  <style>
+    :root {
+      --bg: #0f0b1f;
+      --card: #191432;
+      --border: rgba(167, 139, 250, 0.22);
+      --text: #f5f3ff;
+      --muted: #a5b4fc;
+      --accent: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, #1b113a, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1040px, 92vw); margin: 0 auto; }
+    .demo-banner {
+      background: rgba(167, 139, 250, 0.14);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 0;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+    .demo-banner .container { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .wrap { padding: 2.2rem 0 3.5rem; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1.4rem;
+      background: var(--card); padding: 1rem; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .btn {
+      padding: 0.58rem 0.95rem; border-radius: 8px; border: 1px solid var(--border);
+      background: #231c47; color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--accent); color: #120b29; border-color: var(--accent); }
+    input[type="search"] {
+      flex: 1; min-width: 200px; padding: 0.58rem 0.8rem; border-radius: 8px;
+      border: 1px solid var(--border); background: #0d091c; color: var(--text); font: inherit;
+    }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.4rem; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    .stat small { color: var(--muted); display: block; font-size: 0.8rem; }
+    .stat strong { font-size: 1.35rem; }
+    .table-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.7rem 0.9rem; border-bottom: 1px solid rgba(167, 139, 250, 0.12); }
+    th { background: rgba(15, 11, 31, 0.55); color: var(--accent); font-weight: 700; }
+    @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <div class="container">
+      <span>Live Portfolio Demo #3 — Client-Side CSV &amp; JSON Data Explorer</span>
+      <a href="../../index.html#demos">&larr; Back to Portfolio</a>
+    </div>
+  </div>
+
+  <main class="container wrap">
+    <h1 style="margin:0 0 0.35rem;">Instant CSV / JSON Data Explorer</h1>
+    <p style="margin:0 0 1.4rem; color:var(--muted);">Runs 100% in your browser—no data leaves your device. Upload a file or test with the sample sales dataset.</p>
+
+    <div class="toolbar">
+      <button type="button" class="btn btn-primary" id="load-sample">Load Sample Dataset</button>
+      <label class="btn" style="display:inline-flex; align-items:center; gap:0.4rem;">
+        Upload CSV / JSON
+        <input type="file" id="file-input" accept=".csv,.json" hidden />
+      </label>
+      <input type="search" id="search-input" placeholder="Filter rows by keyword..." />
+      <button type="button" class="btn" id="export-btn">Export Filtered JSON</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><small>Visible Rows</small><strong id="stat-rows">0</strong></div>
+      <div class="stat"><small>Columns</small><strong id="stat-cols">0</strong></div>
+      <div class="stat"><small>First Numeric Sum</small><strong id="stat-sum">-</strong></div>
+      <div class="stat"><small>First Numeric Avg</small><strong id="stat-avg">-</strong></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const SAMPLE_CSV = [
+        "order_id,region,category,units,revenue_usd",
+        "ORD-101,North America,Web Template,4,320",
+        "ORD-102,Europe,Automation Script,2,280",
+        "ORD-103,North America,ROI Calculator,3,450",
+        "ORD-104,UK,Web Template,5,400",
+        "ORD-105,Australia,Automation Script,2,220",
+        "ORD-106,Europe,ROI Calculator,1,180"
+      ].join("\n");
+
+      let allRows = [];
+      let headers = [];
+
+      function parseCSVLine(line) {
+        const result = [];
+        let current = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === "," && !inQuotes) {
+            result.push(current.trim());
+            current = "";
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current.trim());
+        return result;
+      }
+
+      function parseCSV(text) {
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length === 0) return { cols: [], rows: [] };
+        const cols = parseCSVLine(lines[0]);
+        const rows = lines.slice(1).map((line) => {
+          const vals = parseCSVLine(line);
+          const obj = {};
+          cols.forEach((col, idx) => { obj[col] = vals[idx] !== undefined ? vals[idx] : ""; });
+          return obj;
+        });
+        return { cols, rows };
+      }
+
+      function render() {
+        const query = document.getElementById("search-input").value.trim().toLowerCase();
+        const filtered = query
+          ? allRows.filter((row) => headers.some((h) => String(row[h] ?? "").toLowerCase().includes(query)))
+          : allRows;
+
+        document.getElementById("stat-rows").textContent = String(filtered.length);
+        document.getElementById("stat-cols").textContent = String(headers.length);
+
+        const numericCol = headers.find((h) => filtered.length > 0 && filtered.every((r) => r[h] !== "" && !Number.isNaN(Number(r[h]))));
+        if (numericCol) {
+          const nums = filtered.map((r) => Number(r[numericCol]));
+          const sum = nums.reduce((a, b) => a + b, 0);
+          document.getElementById("stat-sum").textContent = sum.toLocaleString("en-US");
+          document.getElementById("stat-avg").textContent = (sum / nums.length).toFixed(1);
+        } else {
+          document.getElementById("stat-sum").textContent = "-";
+          document.getElementById("stat-avg").textContent = "-";
+        }
+
+        const thead = document.getElementById("table-head");
+        const tbody = document.getElementById("table-body");
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+
+        if (headers.length === 0) return;
+
+        const trHead = document.createElement("tr");
+        headers.forEach((h) => {
+          const th = document.createElement("th");
+          th.textContent = h;
+          trHead.appendChild(th);
+        });
+        thead.appendChild(trHead);
+
+        filtered.slice(0, 200).forEach((row) => {
+          const tr = document.createElement("tr");
+          headers.forEach((h) => {
+            const td = document.createElement("td");
+            td.textContent = row[h] ?? "";
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      function loadDataset(cols, rows) {
+        headers = cols;
+        allRows = rows;
+        render();
+      }
+
+      document.getElementById("load-sample").addEventListener("click", () => {
+        const parsed = parseCSV(SAMPLE_CSV);
+        loadDataset(parsed.cols, parsed.rows);
+      });
+
+      document.getElementById("file-input").addEventListener("change", (ev) => {
+        const file = ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || "");
+          if (file.name.toLowerCase().endsWith(".json")) {
+            const json = JSON.parse(content);
+            const arr = Array.isArray(json) ? json : [json];
+            const cols = arr.length > 0 ? Object.keys(arr[0]) : [];
+            loadDataset(cols, arr);
+          } else {
+            const parsed = parseCSV(content);
+            loadDataset(parsed.cols, parsed.rows);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("search-input").addEventListener("input", render);
+
+      document.getElementById("export-btn").addEventListener("click", () => {
+        const query = document.getElementById("search-input").value.trim().toLowerCase();
+        const filtered = query
+          ? allRows.filter((row) => headers.some((h) => String(row[h] ?? "").toLowerCase().includes(query)))
+          : allRows;
+        const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "filtered-export.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      const parsed = parseCSV(SAMPLE_CSV);
+      loadDataset(parsed.cols, parsed.rows);
+    })();
+  </script>
+</body>
+</html>

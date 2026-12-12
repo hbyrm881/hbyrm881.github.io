@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automation ROI &amp; Quote Calculator (Demo)</title>
+  <style>
+    :root {
+      --bg: #08121a;
+      --card: #10202e;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #2dd4bf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(155deg, #0b1f2e, var(--bg));
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .container { width: min(980px, 92vw); margin: 0 auto; }
+    .demo-banner {
+      background: rgba(45, 212, 191, 0.12);
+      border-bottom: 1px solid rgba(45, 212, 191, 0.25);
+      padding: 0.5rem 0;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+    .demo-banner .container { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { padding: 2.5rem 0 3.5rem; }
+    h1 { margin: 0 0 0.4rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
+    .sub { color: var(--muted); margin: 0 0 2rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;
+    }
+    .control { margin-bottom: 1.25rem; }
+    .control-head { display: flex; justify-content: space-between; margin-bottom: 0.35rem; font-weight: 600; font-size: 0.94rem; }
+    .control-val { color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select {
+      width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border);
+      background: #091520; color: var(--text); font: inherit;
+    }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-bottom: 1.2rem; }
+    .kpi { background: rgba(8, 18, 26, 0.6); border: 1px solid var(--border); border-radius: 10px; padding: 0.95rem; }
+    .kpi small { color: var(--muted); display: block; font-size: 0.8rem; }
+    .kpi strong { font-size: 1.45rem; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-bottom: 1.25rem; }
+    td { padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
+    td:last-child { text-align: right; font-weight: 700; }
+    .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn {
+      padding: 0.65rem 1rem; border-radius: 9px; font-weight: 600; cursor: pointer; border: 1px solid var(--border);
+      background: transparent; color: var(--text);
+    }
+    .btn-primary { background: var(--accent); color: #041916; border-color: var(--accent); }
+    @media (max-width: 780px) { .grid, .kpi-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <div class="container">
+      <span>Live Portfolio Demo #2 — Embeddable ROI &amp; Quote Calculator</span>
+      <a href="../../index.html#demos">&larr; Back to Portfolio</a>
+    </div>
+  </div>
+
+  <main class="container wrap">
+    <h1>Workflow Automation ROI Calculator</h1>
+    <p class="sub">Adjust sliders to see real-time cost savings, payback period, and export a structured JSON report.</p>
+
+    <div class="grid">
+      <section class="card">
+        <div class="control">
+          <div class="control-head">
+            <span>Manual Hours Saved / Week</span>
+            <span class="control-val" id="val-hours">8 hrs</span>
+          </div>
+          <input type="range" id="hours" min="1" max="40" value="8" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span>Team Hourly Cost (USD)</span>
+            <span class="control-val" id="val-rate">$35 / hr</span>
+          </div>
+          <input type="range" id="rate" min="15" max="150" step="5" value="35" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span>Workflows Automated</span>
+            <span class="control-val" id="val-flows">2</span>
+          </div>
+          <input type="range" id="flows" min="1" max="8" value="2" />
+        </div>
+
+        <div class="control" style="margin-bottom:0;">
+          <div class="control-head"><span>Integration Complexity</span></div>
+          <select id="complexity">
+            <option value="75">Standard CSV / Script ($75 per workflow)</option>
+            <option value="140" selected>Multi-Step Pipeline ($140 per workflow)</option>
+            <option value="240">API + Custom Dashboard ($240 per workflow)</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <small>Annual Gross Savings</small>
+            <strong id="out-annual">$14,560</strong>
+          </div>
+          <div class="kpi">
+            <small>Payback Period</small>
+            <strong id="out-payback">0.2 mos</strong>
+          </div>
+        </div>
+
+        <table>
+          <tr><td>Monthly Hours Reclaimed</td><td id="out-mhours">34.6 hrs</td></tr>
+          <tr><td>Monthly Labor Value Saved</td><td id="out-monthly">$1,213</td></tr>
+          <tr><td>One-Time Setup Estimate</td><td id="out-setup">$280</td></tr>
+          <tr><td>Net Year-1 Benefit</td><td id="out-net">$14,280</td></tr>
+        </table>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="download-json">Export JSON Summary</button>
+          <button type="button" class="btn" id="print-btn">Print / Save PDF</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const hoursEl = document.getElementById("hours");
+      const rateEl = document.getElementById("rate");
+      const flowsEl = document.getElementById("flows");
+      const compEl = document.getElementById("complexity");
+
+      let latestSnapshot = {};
+
+      function fmt(num) {
+        return "$" + Math.round(num).toLocaleString("en-US");
+      }
+
+      function compute() {
+        const hours = Number(hoursEl.value);
+        const rate = Number(rateEl.value);
+        const flows = Number(flowsEl.value);
+        const unitSetup = Number(compEl.value);
+
+        document.getElementById("val-hours").textContent = `${hours} hrs`;
+        document.getElementById("val-rate").textContent = `$${rate} / hr`;
+        document.getElementById("val-flows").textContent = `${flows}`;
+
+        const annualSavings = hours * rate * 52;
+        const monthlyHours = (hours * 52) / 12;
+        const monthlySavings = annualSavings / 12;
+        const setupCost = flows * unitSetup;
+        const netYear1 = annualSavings - setupCost;
+        const paybackMonths = monthlySavings > 0 ? setupCost / monthlySavings : 0;
+
+        document.getElementById("out-annual").textContent = fmt(annualSavings);
+        document.getElementById("out-payback").textContent = `${paybackMonths.toFixed(1)} mos`;
+        document.getElementById("out-mhours").textContent = `${monthlyHours.toFixed(1)} hrs`;
+        document.getElementById("out-monthly").textContent = fmt(monthlySavings);
+        document.getElementById("out-setup").textContent = fmt(setupCost);
+        document.getElementById("out-net").textContent = fmt(netYear1);
+
+        latestSnapshot = {
+          inputs: { hoursPerWeek: hours, hourlyRateUsd: rate, workflows: flows, unitSetupUsd: unitSetup },
+          results: {
+            annualSavingsUsd: Math.round(annualSavings),
+            monthlySavingsUsd: Math.round(monthlySavings),
+            setupCostUsd: setupCost,
+            netYear1Usd: Math.round(netYear1),
+            paybackMonths: Number(paybackMonths.toFixed(2))
+          }
+        };
+      }
+
+      [hoursEl, rateEl, flowsEl, compEl].forEach((el) => el.addEventListener("input", compute));
+
+      document.getElementById("download-json").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(latestSnapshot, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "automation-roi-estimate.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById("print-btn").addEventListener("click", () => window.print());
+      compute();
+    })();
+  </script>
+</body>
+</html>

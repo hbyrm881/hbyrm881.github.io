@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudPulse — Automated Uptime &amp; Incident Alerts (Demo)</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --card: #10172b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --brand: #22d3ee;
+      --brand-2: #6366f1;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1040px, 92vw); margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-banner {
+      background: rgba(34, 211, 238, 0.12);
+      border-bottom: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 0.45rem 0;
+      font-size: 0.85rem;
+      color: var(--brand);
+    }
+    .demo-banner .container { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .logo { font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .logo-dot { width: 11px; height: 11px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0.7rem 1.2rem; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--brand); color: #05131f; }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .hero { padding: 4.2rem 0 3rem; text-align: center; }
+    .pill {
+      display: inline-block; padding: 0.28rem 0.8rem; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.2); color: #a5b4fc; font-size: 0.82rem; font-weight: 600;
+    }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.3rem); line-height: 1.12; margin: 1rem auto; max-width: 18ch; }
+    .hero p { color: var(--muted); max-width: 56ch; margin: 0 auto 1.6rem; }
+    .hero-btns { display: flex; justify-content: center; gap: 0.8rem; flex-wrap: wrap; }
+    .status-strip {
+      margin: 2.5rem auto 0; max-width: 720px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1rem 1.2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; text-align: left;
+    }
+    .status-strip small { color: var(--muted); display: block; }
+    .status-strip strong { color: var(--ok); font-size: 1.15rem; }
+    .section { padding: 3.5rem 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.4rem; }
+    .card h3 { margin: 0 0 0.5rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .pricing-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.8rem; }
+    .toggle-wrap { display: inline-flex; align-items: center; gap: 0.65rem; background: var(--card); padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--border); }
+    .switch {
+      width: 46px; height: 24px; border-radius: 999px; background: #334155; border: none; position: relative; cursor: pointer;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.2s;
+    }
+    .switch[aria-pressed="true"] { background: var(--brand); }
+    .switch[aria-pressed="true"]::after { transform: translateX(22px); }
+    .price-val { font-size: 2rem; font-weight: 800; margin: 0.75rem 0; }
+    .price-val span { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+    .plan-featured { border-color: var(--brand); box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.3); }
+    .faq-item { border: 1px solid var(--border); border-radius: 12px; background: var(--card); margin-bottom: 0.8rem; overflow: hidden; }
+    .faq-btn {
+      width: 100%; text-align: left; background: none; border: none; color: var(--text);
+      padding: 1rem 1.2rem; font: inherit; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .faq-body { padding: 0 1.2rem 1rem; color: var(--muted); font-size: 0.94rem; display: none; }
+    .faq-item.open .faq-body { display: block; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; border: 1px solid var(--brand);
+      color: var(--text); padding: 0.85rem 1.1rem; border-radius: 10px; display: none;
+    }
+    @media (max-width: 820px) {
+      .grid-3, .status-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <div class="container">
+      <span>Live Portfolio Demo #1 — SaaS Product Landing Page</span>
+      <a href="../../index.html#demos">&larr; Back to Portfolio</a>
+    </div>
+  </div>
+
+  <header class="container topbar">
+    <div class="logo"><span class="logo-dot"></span> CloudPulse</div>
+    <div style="display:flex; gap:0.8rem; align-items:center;">
+      <a href="#pricing" style="color:var(--muted); font-size:0.92rem;">Pricing</a>
+      <a href="#faq" style="color:var(--muted); font-size:0.92rem;">FAQ</a>
+      <button type="button" class="btn btn-primary" data-toast="Trial workspace flow triggered (demo)">Start Free</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="pill">Zero-Noise Uptime Monitoring</span>
+      <h1>Know the Second Your API Goes Down.</h1>
+      <p>CloudPulse checks your endpoints every 30 seconds from 12 regions and routes instant alerts to Slack, Discord, or email before customers notice.</p>
+      <div class="hero-btns">
+        <button type="button" class="btn btn-primary" data-toast="14-day demo sandbox ready">Launch 14-Day Trial</button>
+        <a href="#pricing" class="btn btn-outline">View Pricing</a>
+      </div>
+
+      <div class="status-strip">
+        <div><small>Global Uptime</small><strong>99.98%</strong></div>
+        <div><small>Median Alert Latency</small><strong>1.4 sec</strong></div>
+        <div><small>Active Regions</small><strong>12 Regions</strong></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="grid-3">
+        <div class="card">
+          <h3>Multi-Region Checks</h3>
+          <p>Eliminate false positives with quorum verification across North America, Europe, and Asia.</p>
+        </div>
+        <div class="card">
+          <h3>SSL &amp; Domain Expiry</h3>
+          <p>Automatic warnings 30, 14, and 3 days before certificates or domains expire.</p>
+        </div>
+        <div class="card">
+          <h3>Public Status Pages</h3>
+          <p>Share clean, branded uptime history with your customers in one click.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="section">
+      <div class="pricing-head">
+        <div>
+          <h2 style="margin:0;">Simple, Predictable Pricing</h2>
+          <p style="margin:0.2rem 0 0; color:var(--muted);">Switch between monthly and annual billing (save 20%).</p>
+        </div>
+        <div class="toggle-wrap">
+          <span>Monthly</span>
+          <button type="button" class="switch" id="billing-toggle" aria-pressed="false" aria-label="Toggle annual billing"></button>
+          <span>Annual <strong style="color:var(--ok);">(-20%)</strong></span>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Starter</h3>
+          <div class="price-val" data-monthly="19" data-annual="15">$19 <span>/ mo</span></div>
+          <p>Up to 15 monitors, 1-minute interval, email &amp; webhook alerts.</p>
+        </div>
+        <div class="card plan-featured">
+          <h3>Growth</h3>
+          <div class="price-val" data-monthly="49" data-annual="39">$49 <span>/ mo</span></div>
+          <p>Up to 75 monitors, 30-second checks, Slack + status page included.</p>
+        </div>
+        <div class="card">
+          <h3>Team</h3>
+          <div class="price-val" data-monthly="119" data-annual="95">$119 <span>/ mo</span></div>
+          <p>Unlimited team seats, 10-second checks, custom domain &amp; SLA exports.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-item open">
+        <button type="button" class="faq-btn">How long does setup take? <span>+</span></button>
+        <div class="faq-body">Paste your endpoint URL and alert webhook—your first multi-region check runs within 30 seconds.</div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-btn">Can I cancel anytime? <span>+</span></button>
+        <div class="faq-body">Yes, plans have zero lock-in and can be upgraded, downgraded, or canceled in one click.</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="demo-toast" role="status"></div>
+
+  <script>
+    (function () {
+      const toggle = document.getElementById("billing-toggle");
+      const prices = document.querySelectorAll(".price-val");
+      toggle.addEventListener("click", () => {
+        const annual = toggle.getAttribute("aria-pressed") !== "true";
+        toggle.setAttribute("aria-pressed", String(annual));
+        prices.forEach((el) => {
+          const val = annual ? el.getAttribute("data-annual") : el.getAttribute("data-monthly");
+          el.innerHTML = `$${val} <span>/ mo</span>`;
+        });
+      });
+
+      document.querySelectorAll(".faq-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          btn.parentElement.classList.toggle("open");
+        });
+      });
+
+      const toast = document.getElementById("demo-toast");
+      document.querySelectorAll("[data-toast]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          toast.textContent = btn.getAttribute("data-toast");
+          toast.style.display = "block";
+          window.setTimeout(() => { toast.style.display = "none"; }, 2200);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
